@@ -52,4 +52,4 @@ npm test
 
 ## Deployment
 
-GitHub Actions deploys `pptr.dev` automatically on pushes to `main`, on `docs-update` repository dispatch events from `puppeteer/puppeteer`, and on a daily schedule.
+GitHub Actions deploys `pptr.dev` automatically on pushes to `main` and on an hourly schedule when `puppeteer/puppeteer` has new commits on `main` or a new `puppeteer-v*` release tag.
