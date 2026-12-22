@@ -1,0 +1,30 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    labels: []
+    schedule:
+      interval: weekly
+      day: 'sunday'
+      time: '03:00'
+      timezone: Europe/Berlin
+    cooldown:
+      default-days: 7
+    groups:
+      all:
+        patterns:
+          - '*'
+  - package-ecosystem: github-actions
+    directory: /
+    labels: []
+    schedule:
+      interval: weekly
+      day: 'sunday'
+      time: '04:00'
+      timezone: Europe/Berlin
+    cooldown:
+      default-days: 7
+    groups:
+      all:
+        patterns:
+          - '*'
