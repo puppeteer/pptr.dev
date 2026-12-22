@@ -16,7 +16,7 @@
     "test": "node --test generate-supported-browsers.test.ts"
   },
   "dependencies": {
-    "@docsearch/react": "5.2.0",
+    "@docsearch/react": "5.3.0",
     "@docusaurus/core": "3.10.2",
     "@docusaurus/faster": "3.10.2",
     "@docusaurus/plugin-client-redirects": "3.10.2",
@@ -25,7 +25,7 @@
     "@docusaurus/remark-plugin-npm2yarn": "3.10.2",
     "@docusaurus/theme-common": "3.10.2",
     "@mdx-js/react": "3.1.1",
-    "algoliasearch-helper": "3.30.4",
+    "algoliasearch-helper": "4.0.0",
     "clsx": "2.1.1",
     "docusaurus-plugin-copy-page-button": "0.8.7",
     "prism-react-renderer": "2.4.1",
@@ -37,7 +37,7 @@
   "devDependencies": {
     "@docusaurus/module-type-aliases": "3.10.2",
     "@docusaurus/types": "3.10.2",
-    "@swc/core": "1.16.30"
+    "@swc/core": "1.16.31"
   },
   "browserslist": {
     "production": [
