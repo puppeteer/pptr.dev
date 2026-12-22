@@ -12,8 +12,6 @@ import {promisify} from 'node:util';
 
 import semver from 'semver';
 
-import {mergeChangelogs} from '../tools/merge-changelogs.ts';
-
 import {
   type BrowserVersionData,
   ensureRef,
@@ -22,15 +20,18 @@ import {
   getSupportedBrowserData,
   git,
 } from './generate-supported-browsers.ts';
+import {mergeChangelogs} from './merge-changelogs.ts';
 
 const execFile = promisify(execFileCallback);
 const websiteDir = path.dirname(fileURLToPath(import.meta.url));
-const repoDir = path.resolve(websiteDir, '..');
 const generatedDir = path.join(websiteDir, '.generated-docs');
+const clonedRepoDir = path.join(generatedDir, 'puppeteer');
 const nextDocsDir = path.join(generatedDir, 'next');
 const releaseSourceDir = path.join(generatedDir, 'release-source');
 const releaseDocsDir = path.join(releaseSourceDir, 'docs');
 
+const defaultPuppeteerRepoUrl = 'https://github.com/puppeteer/puppeteer.git';
+const defaultPuppeteerRepoRef = 'main';
 const puppeteerChangelogPath = 'packages/puppeteer/CHANGELOG.md';
 const puppeteerCoreChangelogPath = 'packages/puppeteer-core/CHANGELOG.md';
 
@@ -39,12 +40,35 @@ interface Release {
   version: string;
 }
 
-async function getRelease(): Promise<Release> {
+async function preparePuppeteerRepo(): Promise<string> {
+  const localRepoDir = process.env['PUPPETEER_REPO_DIR'];
+  if (localRepoDir) {
+    return path.resolve(localRepoDir);
+  }
+
+  const repoUrl = process.env['PUPPETEER_REPO_URL'] ?? defaultPuppeteerRepoUrl;
+  const repoRef = process.env['PUPPETEER_REPO_REF'] ?? defaultPuppeteerRepoRef;
+
+  await mkdir(clonedRepoDir, {recursive: true});
+  await git(['init'], clonedRepoDir);
+  await git(['remote', 'add', 'origin', repoUrl], clonedRepoDir);
+  await git(
+    ['fetch', '--depth=1', '--no-tags', 'origin', repoRef],
+    clonedRepoDir,
+  );
+  await git(['checkout', 'FETCH_HEAD'], clonedRepoDir);
+  return clonedRepoDir;
+}
+
+async function getRelease(repoDir: string, tags: string[]): Promise<Release> {
   const requestedRef = process.env['DOCS_RELEASE_REF'];
   if (requestedRef) {
-    await ensureRef(requestedRef);
+    await ensureRef(requestedRef, repoDir);
     const packageJson = JSON.parse(
-      await git(['show', `${requestedRef}:packages/puppeteer/package.json`]),
+      await git(
+        ['show', `${requestedRef}:packages/puppeteer/package.json`],
+        repoDir,
+      ),
     ) as {version: string};
     const version = process.env['DOCS_RELEASE_VERSION'] ?? packageJson.version;
     if (!semver.valid(version)) {
@@ -53,7 +77,6 @@ async function getRelease(): Promise<Release> {
     return {ref: requestedRef, version};
   }
 
-  const tags = await getReleaseTags();
   const [latest] = tags;
   if (!latest) {
     throw new Error(
@@ -61,21 +84,24 @@ async function getRelease(): Promise<Release> {
     );
   }
   const ref = `puppeteer-v${latest}`;
-  await ensureRef(ref);
+  await ensureRef(ref, repoDir);
   return {ref, version: latest};
 }
 
-async function exportRelease(ref: string): Promise<void> {
+async function exportRelease(ref: string, repoDir: string): Promise<void> {
   const archivePath = path.join(generatedDir, 'release.tar');
-  await git([
-    'archive',
-    '--format=tar',
-    `--output=${archivePath}`,
-    ref,
-    'docs',
-    puppeteerChangelogPath,
-    puppeteerCoreChangelogPath,
-  ]);
+  await git(
+    [
+      'archive',
+      '--format=tar',
+      `--output=${archivePath}`,
+      ref,
+      'docs',
+      puppeteerChangelogPath,
+      puppeteerCoreChangelogPath,
+    ],
+    repoDir,
+  );
   await execFile('tar', ['-xf', archivePath, '-C', releaseSourceDir]);
   await rm(archivePath);
 }
@@ -142,12 +168,6 @@ async function runDocusaurusVersioning(version: string): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  const release = await getRelease();
-  const tags = await getReleaseTags();
-  const archivedVersions = tags.filter(version => {
-    return version !== release.version && semver.gte(version, '15.3.0');
-  });
-
   await Promise.all([
     rm(generatedDir, {force: true, recursive: true}),
     rm(path.join(websiteDir, 'versioned_docs'), {
@@ -165,10 +185,18 @@ async function main(): Promise<void> {
     mkdir(nextDocsDir, {recursive: true}),
     mkdir(releaseSourceDir, {recursive: true}),
   ]);
+
+  const repoDir = await preparePuppeteerRepo();
+  const tags = await getReleaseTags(repoDir);
+  const release = await getRelease(repoDir, tags);
+  const archivedVersions = tags.filter(version => {
+    return version !== release.version && semver.gte(version, '15.3.0');
+  });
+
   await cp(path.join(repoDir, 'docs'), nextDocsDir, {recursive: true});
   await Promise.all([
     writeCombinedChangelog(nextDocsDir, repoDir),
-    exportRelease(release.ref),
+    exportRelease(release.ref, repoDir),
     writeFile(
       path.join(websiteDir, 'versionsArchived.json'),
       JSON.stringify(archivedVersions, null, 2) + '\n',

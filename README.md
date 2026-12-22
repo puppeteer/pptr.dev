@@ -1,51 +1,55 @@
-# Website
+# pptr.dev
 
-This website is built using [Docusaurus 3](https://docusaurus.io/).
+This repository builds and deploys the Puppeteer documentation website (`https://pptr.dev`) using [Docusaurus 3](https://docusaurus.io/).
 
-### Installation
+Documentation content (guides, API reference, and changelogs) lives in [github.com/puppeteer/puppeteer](https://github.com/puppeteer/puppeteer). The build script fetches that repository automatically.
 
-```
-$ npm install
-```
+> Looking for the legacy `pptr.dev` website (Puppeteer `<= 15.2.0`)? See the archived [puppeteer/pptr.dev-legacy](https://github.com/puppeteer/pptr.dev-legacy) repository.
 
-### Local Development
+## Installation
 
-```
-$ npm start
+```bash
+npm install
 ```
 
-This command starts a local development server and opens up a browser window. Most changes are reflected live without having to restart the server.
+## Local Development
 
-### Build
-
-```
-$ npm run build
+```bash
+npm start
 ```
 
-This command materializes the current documentation as `next`, materializes
-the latest `puppeteer-v*` tag as the released documentation, and generates
-static content into the `build` directory. Fetch Git tags before building.
+This command fetches the latest documentation from `puppeteer/puppeteer`, starts a local development server, and opens a browser window.
 
-In a shallow checkout, select an explicit source and version instead:
+To preview documentation from a local Puppeteer checkout, set `PUPPETEER_REPO_DIR`:
 
-```
-$ DOCS_RELEASE_REF=HEAD DOCS_RELEASE_VERSION=25.8.0 npm run build
+```bash
+PUPPETEER_REPO_DIR=/path/to/puppeteer npm start
 ```
 
-The generated documentation inputs are ignored by Git.
+## Build
 
-### Deployment
-
-Using SSH:
-
-```
-$ USE_SSH=true npm run deploy
+```bash
+npm run build
 ```
 
-Not using SSH:
+This command clones `main` from `puppeteer/puppeteer` for `next` documentation, fetches the latest `puppeteer-v*` tag for the released documentation, and generates static files in `build/`.
 
-```
-$ GIT_USER=<Your GitHub username> npm run deploy
+You can override the source repository or release ref with environment variables:
+
+- `PUPPETEER_REPO_DIR`: path to a local `puppeteer/puppeteer` checkout.
+- `PUPPETEER_REPO_URL`: Git URL to clone (default: `https://github.com/puppeteer/puppeteer.git`).
+- `PUPPETEER_REPO_REF`: branch or ref to use for `next` docs (default: `main`).
+- `DOCS_RELEASE_REF`: explicit Git ref for the released documentation.
+- `DOCS_RELEASE_VERSION`: explicit version string when `DOCS_RELEASE_REF` is set.
+
+Generated documentation inputs are ignored by Git.
+
+## Tests
+
+```bash
+npm test
 ```
 
-If you are using GitHub pages for hosting, this command is a convenient way to build the website and push to the `gh-pages` branch.
+## Deployment
+
+GitHub Actions deploys `pptr.dev` automatically on pushes to `main`, on `docs-update` repository dispatch events from `puppeteer/puppeteer`, and on a daily schedule.

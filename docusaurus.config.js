@@ -24,9 +24,7 @@ const archivedVersions = fs.existsSync(archivedVersionsFilename)
 const DOC_ROUTE_BASE_PATH = '/';
 const DOC_PATH = process.env['DOCS_PATH']
   ? path.resolve(process.env['DOCS_PATH'])
-  : fs.existsSync(path.join(__dirname, '.generated-docs', 'next'))
-    ? path.join(__dirname, '.generated-docs', 'next')
-    : path.join(__dirname, '..', 'docs');
+  : path.join(__dirname, '.generated-docs', 'next');
 
 /**
  * This logic should match the one in `Herebyfile.mjs`.
@@ -90,7 +88,7 @@ const config = {
   },
   favicon: 'img/favicon.ico',
   organizationName: 'puppeteer',
-  projectName: 'puppeteer',
+  projectName: 'pptr.dev',
   trailingSlash: false,
   i18n: {
     defaultLocale: 'en',
